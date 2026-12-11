@@ -286,7 +286,7 @@ details.rm-sec[open]>summary{margin-bottom:4px}
 .jf-more[open]>summary{color:var(--muted)}
 .jf-foot{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:12px;margin:12px -16px -14px;padding:10px 16px;background:var(--gold-l);border-top:1px solid #EFDCA8;border-radius:0 0 16px 16px}
 .jf-price{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:8px}
-.jf-price b{font:600 24px/1.2 var(--display);text-align:right}
+.jf-price b{font:600 24px/1.2 var(--display);text-align:right;white-space:nowrap}
 .jf-price #priceDetail{grid-column:1/-1;font-size:12px;color:var(--muted);text-align:right}
 .jf-foot .btn{flex:none;padding:12px 20px}
 .jobform .plots{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
@@ -302,6 +302,9 @@ details.rm-sec[open]>summary{margin-bottom:4px}
 .pm-row input{padding:6px 8px!important;text-align:right}
 .pm-x{width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--muted)}
 .pm-x:hover{background:#fff;color:var(--red)}
+.pm-row .pm-svc{grid-column:1/3;padding:6px 8px!important;font-size:13px}
+.pm-row .pm-amt{grid-column:3/5;text-align:right;font-size:13px;font-weight:600;color:var(--green-d);white-space:nowrap}
+.pm-row:has(.pm-svc){padding:6px 0;border-bottom:1px dashed #BFD9B1}
 .pm-sum{border-top:1px solid #BFD9B1;margin-top:2px;padding-top:6px}
 .pm-sum b{text-align:right;padding-right:8px}
 .jobform input.locked{background:var(--gray-l);color:var(--muted)}
@@ -510,7 +513,7 @@ details.rm-sec[open]>summary{margin-bottom:4px}
 
 <script>
 "use strict";
-const APP_VERSION="2.10 · 11/12/2569";
+const APP_VERSION="2.11 · 11/12/2569";
 const SB_URL="https://nvuzbwullioricaonpck.supabase.co";
 // คีย์สาธารณะ (anon) — ข้อมูลป้องกันด้วย Row Level Security: แต่ละบัญชีเห็นเฉพาะข้อมูลของตัวเอง
 const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52dXpid3VsbGlvcmljYW9ucGNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5NzI1NTIsImV4cCI6MjEwOTU0ODU1Mn0.a_2-yqi0ovmj1DjjY8_4ujONYiP0OfxZZdUs1Cs7kZE";
@@ -828,8 +831,9 @@ $("#fCrop").innerHTML=CROPS.map(c=>`<option>${c}</option>`).join("");
 let editingId=null;
 const editingJob=()=>editingId&&jobs.find(j=>j.id===editingId);
 function updatePrice(){
-  const ej=editingJob(),p=calc($("#fService").value,$("#fArea").value,$("#fDiscount").value,ej&&ej.supply==="ours");
-  const parts=[`ค่าบิน ${fmt(p.base)}`];
+  const ej=editingJob(),ours=ej&&ej.supply==="ours",multi=plotSel.size>1;
+  const p=multi?calcMulti($("#fDiscount").value,ours):calc($("#fService").value,$("#fArea").value,$("#fDiscount").value,ours);
+  const parts=multi?[p.rows.map(x=>`${x.r.name} ${fmt(x.amt)}`).join(" + ")]:[`ค่าบิน ${fmt(p.base)}`];
   if(p.sup)parts.push(`ค่าสาร ${fmt(p.sup)}`);if(p.travel)parts.push(`ค่าเดินทาง ${fmt(p.travel)}`);if(num($("#fDiscount").value))parts.push(`ส่วนลด −${fmt($("#fDiscount").value)}`);
   $("#priceDetail").textContent=parts.join(" + ");$("#priceTotal").textContent=fmt(p.total)+" ฿";
 }
@@ -849,7 +853,10 @@ $("#jobForm").addEventListener("submit",e=>{
   const ej=editingJob(),p=calc(f.service,f.area,f.discount,ej&&ej.supply==="ours");
   const data={geo:(f.geo||"").trim()||undefined,name:f.name,phone:f.phone.trim(),plotName:f.plotName.trim(),location:f.location.trim(),map:f.map.trim(),service:p.r.id,serviceName:p.r.name,crop:f.crop,area:num(f.area),date:f.date,slot:f.slot,discount:num(f.discount),note:f.note.trim(),amount:p.total};
   const mp=multiPlots();
-  if(mp){data.plots=mp;Object.assign(data,joinPlots(mp),{map:f.map.trim()||joinPlots(mp).map})}
+  if(mp){
+    const pm=calcMulti(f.discount,ej&&ej.supply==="ours"),names=[...new Set(mp.map(x=>x.serviceName))];
+    data.plots=mp;Object.assign(data,joinPlots(mp),{map:f.map.trim()||joinPlots(mp).map,service:mp[0].service,serviceName:names.join(" + "),amount:pm.total});
+  }
   if(ej){Object.assign(ej,data,{updated:new Date().toISOString()});if(!mp)delete ej.plots;if(!data.geo)delete ej.geo;toast("แก้ไขงานเรียบร้อย")}
   else{jobs.push({id:newId(),created:new Date().toISOString(),status:"new",paid:false,deposit:0,supply:"own",...data});toast("บันทึกงานเรียบร้อย")}
   persist();exitEdit();showTab("jobs");
@@ -866,8 +873,8 @@ function startEdit(j){
   renderPlotPicker(null);
   if(Array.isArray(j.plots)&&j.plots.length>1){
     const c=customers().find(x=>x.ck===custKeyOf(j));const choices=c?c.plots.slice():[];
-    plotSel=new Set();plotAreas={};
-    j.plots.forEach(pl=>{let k=choices.findIndex(x=>x.pk===plotKeyOf(pl));if(k<0){choices.push({...pl,pk:plotKeyOf(pl),count:0});k=choices.length-1}plotSel.add(k);plotAreas[k]=num(pl.area)});
+    plotSel=new Set();plotAreas={};plotSvc={};
+    j.plots.forEach(pl=>{let k=choices.findIndex(x=>x.pk===plotKeyOf(pl));if(k<0){choices.push({...pl,pk:plotKeyOf(pl),count:0});k=choices.length-1}plotSel.add(k);plotAreas[k]=num(pl.area);plotSvc[k]=cfg.rates.some(r=>r.id===pl.service)?pl.service:(cfg.rates.some(r=>r.id===j.service)?j.service:cfg.rates[0].id)});
     renderPlotPicker({name:j.name,plots:choices});applyPlots(true);
   }
   updatePrice();window.scrollTo({top:0});
@@ -938,27 +945,38 @@ function acPick(c){
   $("#acHint").classList.remove("hidden");acClose();
 }
 // Plot picker: tap plots to select one or more. Two or more selected → one job covering all of them.
-let plotSel=new Set(),plotNewOn=false,plotAreas={};
+let plotSel=new Set(),plotNewOn=false,plotAreas={},plotSvc={};
+const rateOf=id=>cfg.rates.find(x=>x.id===id)||cfg.rates[0];
+const selIdx=()=>[...plotSel].sort((a,b)=>a-b);
+// Multi-plot price: each plot has its own service and rate; travel fee if the whole job is under 10 rai.
+function calcMulti(discount,ours){
+  const rows=selIdx().map(i=>{const r=rateOf(plotSvc[i]),a=num(plotAreas[i]);return {r,a,amt:r.price*a}});
+  const area=rows.reduce((s,x)=>s+x.a,0),base=rows.reduce((s,x)=>s+x.amt,0),sup=ours?cfg.supplyRate*area:0,travel=area>0&&area<10?cfg.minFee:0;
+  return {rows,base,sup,travel,total:Math.max(0,base+sup+travel-num(discount))};
+}
 const joinPlots=list=>({plotName:list.map(p=>p.plotName||p.location).filter(Boolean).join(" + "),location:[...new Set(list.map(p=>p.location).filter(Boolean))].join(", "),map:(list.find(p=>p.map)||{}).map||""});
 function multiPlots(){
   if(plotSel.size<2)return null;
-  return [...plotSel].sort((a,b)=>a-b).map(i=>{const p=plotChoices[i];const o={plotName:p.plotName||"",location:p.location||"",map:p.map||"",area:num(plotAreas[i])};if(p.geo)o.geo=p.geo;return o});
+  return [...plotSel].sort((a,b)=>a-b).map(i=>{const p=plotChoices[i];const o={plotName:p.plotName||"",location:p.location||"",map:p.map||"",area:num(plotAreas[i])};const r=rateOf(plotSvc[i]);o.service=r.id;o.serviceName=r.name;o.amount=r.price*o.area;if(p.geo)o.geo=p.geo;return o});
 }
 function renderPlotPicker(c){
-  if(!c){plotSel=new Set();plotNewOn=false;plotAreas={};setMultiFields(false)}
+  if(!c){plotSel=new Set();plotNewOn=false;plotAreas={};plotSvc={};setMultiFields(false)}
   plotChoices=c?c.plots:[];const box=$("#plotPick");
   if(!plotChoices.length){box.classList.add("hidden");box.innerHTML="";return}
   const n=plotSel.size;
   box.innerHTML=`<label>เลือกแปลงนาของ ${esc(c.name)} <span class="opt">(${plotChoices.length} แปลง · เลือกได้หลายแปลง)</span></label><div class="plots">${plotChoices.map((p,i)=>`<button type="button" class="plot${plotSel.has(i)?" on":""}" data-plot="${i}" aria-pressed="${plotSel.has(i)}"><b>${plotSel.has(i)?"✓ ":""}${esc(plotLabel(p))}</b><span>${[p.plotName&&p.location?esc(p.location):"",p.area?fmtArea(p.area)+" ไร่":"",esc(p.crop)].filter(Boolean).join(" · ")}</span><small>${p.count?`ทำแล้ว ${p.count} ครั้ง${p.last?` · ล่าสุด ${thDate(p.last)}`:""}`:"ยังไม่เคยทำ"}</small></button>`).join("")}<button type="button" class="plot new${plotNewOn?" on":""}" data-plot="new"><b>＋ แปลงใหม่</b><span>กรอกชื่อและที่ตั้งเอง</span></button></div>
-  ${n>1?`<div class="pm"><div class="pm-h">รวม ${n} แปลงในงานเดียว · ใส่พื้นที่ของแต่ละแปลง</div>${[...plotSel].sort((a,b)=>a-b).map(i=>`<div class="pm-row"><span>🗺️ ${esc(plotLabel(plotChoices[i]))}</span><input type="number" min="0" step="0.5" inputmode="decimal" data-parea="${i}" value="${plotAreas[i]||""}" aria-label="พื้นที่ ${esc(plotLabel(plotChoices[i]))}"><span>ไร่</span><button type="button" class="pm-x" data-plot="${i}" aria-label="เอาแปลงนี้ออก">✕</button></div>`).join("")}<div class="pm-row pm-sum"><span>รวม</span><b id="pmSum">${fmtArea(Object.entries(plotAreas).filter(([k])=>plotSel.has(+k)).reduce((s,[,v])=>s+num(v),0))}</b><span>ไร่</span><span></span></div></div>`:""}`;
+  ${n>1?`<div class="pm"><div class="pm-h">รวม ${n} แปลงในงานเดียว · เลือกบริการและใส่พื้นที่ของแต่ละแปลง</div>${[...plotSel].sort((a,b)=>a-b).map(i=>`<div class="pm-row"><span>🗺️ ${esc(plotLabel(plotChoices[i]))}</span><input type="number" min="0" step="0.5" inputmode="decimal" data-parea="${i}" value="${plotAreas[i]||""}" aria-label="พื้นที่ ${esc(plotLabel(plotChoices[i]))}"><span>ไร่</span><button type="button" class="pm-x" data-plot="${i}" aria-label="เอาแปลงนี้ออก">✕</button><select class="pm-svc" data-psvc="${i}" aria-label="บริการ ${esc(plotLabel(plotChoices[i]))}">${cfg.rates.map(r=>`<option value="${esc(r.id)}"${r.id===plotSvc[i]?" selected":""}>${esc(r.name)} (${fmt(r.price)} ฿/ไร่)</option>`).join("")}</select><span class="pm-amt">${fmt(rateOf(plotSvc[i]).price*num(plotAreas[i]))} ฿</span></div>`).join("")}<div class="pm-row pm-sum"><span>รวม</span><b id="pmSum">${fmtArea(Object.entries(plotAreas).filter(([k])=>plotSel.has(+k)).reduce((s,[,v])=>s+num(v),0))}</b><span>ไร่</span><span></span></div></div>`:""}`;
   box.dataset.name=c.name;box.classList.remove("hidden");
 }
-function setMultiFields(on){["#fPlot","#fLoc","#fArea"].forEach(q=>{$(q).readOnly=on;$(q).classList.toggle("locked",on)});["#fPlot","#fLoc"].forEach(q=>$(q).parentElement.classList.toggle("hidden",on))}
+function setMultiFields(on){$("#fService").parentElement.classList.toggle("hidden",on);["#fPlot","#fLoc","#fArea"].forEach(q=>{$(q).readOnly=on;$(q).classList.toggle("locked",on)});["#fPlot","#fLoc"].forEach(q=>$(q).parentElement.classList.toggle("hidden",on))}
 // keepAreas: true when restoring an edited job (areas already in plotAreas)
 function applyPlots(keepAreas){
   const list=[...plotSel].sort((a,b)=>a-b).map(i=>plotChoices[i]);
   list.forEach((p,k)=>{const i=[...plotSel].sort((a,b)=>a-b)[k];if(!keepAreas&&plotAreas[i]===undefined)plotAreas[i]=num(p.area)});
   Object.keys(plotAreas).forEach(k=>{if(!plotSel.has(+k))delete plotAreas[k]});
+  selIdx().forEach(i=>{if(!plotSvc[i]||!cfg.rates.some(r=>r.id===plotSvc[i]))plotSvc[i]=$("#fService").value});
+  Object.keys(plotSvc).forEach(k=>{if(!plotSel.has(+k))delete plotSvc[k]});
+  if(list.length===1)$("#fService").value=plotSvc[selIdx()[0]];
   if(list.length>1){
     const jp=joinPlots(list);$("#fPlot").value=jp.plotName;$("#fLoc").value=jp.location;if(!keepAreas){$("#fMap").value=jp.map;$("#fGeo").value=(list.find(x=>x.geo)||{}).geo||""}
     $("#fArea").value=[...plotSel].reduce((s,i)=>s+num(plotAreas[i]),0)||"";setMultiFields(true);
@@ -977,8 +995,10 @@ function pickPlot(i){
 $("#plotPick").addEventListener("input",e=>{
   const inp=e.target.closest("[data-parea]");if(!inp)return;
   plotAreas[+inp.dataset.parea]=num(inp.value);
-  const sum=[...plotSel].reduce((s,i)=>s+num(plotAreas[i]),0);$("#fArea").value=sum||"";$("#pmSum").textContent=fmtArea(sum);updatePrice();
+  const sum=[...plotSel].reduce((s,i)=>s+num(plotAreas[i]),0);$("#fArea").value=sum||"";$("#pmSum").textContent=fmtArea(sum);pmAmounts();updatePrice();
 });
+function pmAmounts(){$$("#plotPick [data-psvc]").forEach(sel=>{const i=+sel.dataset.psvc;sel.parentElement.querySelector(".pm-amt").textContent=fmt(rateOf(plotSvc[i]).price*num(plotAreas[i]))+" ฿"})}
+$("#plotPick").addEventListener("change",e=>{const sel=e.target.closest("[data-psvc]");if(!sel)return;plotSvc[+sel.dataset.psvc]=sel.value;pmAmounts();updatePrice()});
 $("#plotPick").addEventListener("click",e=>{const b=e.target.closest("[data-plot]");if(b)pickPlot(b.dataset.plot==="new"?"new":+b.dataset.plot)});
 $("#fName").addEventListener("input",()=>{acIdx=-1;$("#acHint").classList.add("hidden");renderPlotPicker(null);acRender()});
 $("#fName").addEventListener("focus",acRender);
@@ -1009,7 +1029,7 @@ function jobCard(j){
   return `<div class="job s-${j.status}${isToday?" today":""}" data-job="${esc(j.id)}">
     <div class="job-top"><div>
       <h3>${esc(j.name)} <span class="badge ${STATUS[j.status].c}">${STATUS[j.status].t}</span>${isToday?`<span class="badge b-today">⭐ งานวันนี้</span>`:""}</h3>
-      <div class="meta">${[j.phone?`📞 ${esc(j.phone)}`:"",Array.isArray(j.plots)&&j.plots.length>1?`🗺️ ${j.plots.map(x=>`${esc(x.plotName||x.location)} ${fmtArea(x.area)} ไร่`).join(" + ")}`:j.plotName?`🗺️ ${esc(j.plotName)}`:"",j.location?`📍 ${esc(j.location)}`:"",mapUrl?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener">แผนที่</a>`:""].filter(Boolean).join(" · ")}${j.phone||j.plotName||j.location||mapUrl?"<br>":""}
+      <div class="meta">${[j.phone?`📞 ${esc(j.phone)}`:"",Array.isArray(j.plots)&&j.plots.length>1?`🗺️ ${j.plots.map(x=>`${esc(x.plotName||x.location)} ${fmtArea(x.area)} ไร่${x.serviceName&&j.plots.some(y=>y.service!==x.service)?` (${esc(x.serviceName)})`:""}`).join(" + ")}`:j.plotName?`🗺️ ${esc(j.plotName)}`:"",j.location?`📍 ${esc(j.location)}`:"",mapUrl?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener">แผนที่</a>`:""].filter(Boolean).join(" · ")}${j.phone||j.plotName||j.location||mapUrl?"<br>":""}
         🌾 ${esc(j.serviceName)} · ${esc(j.crop)} · <b>${fmtArea(j.area)} ไร่</b>${j.supply==="ours"?" · ทีมจัดหาสาร":""}<br>
         📅 ${thDate(j.date)} · ${esc(j.slot)}${j.note?`<br>📝 ${esc(j.note)}`:""}</div>
     </div>
@@ -1365,7 +1385,7 @@ function renderDash(){
   jobs.forEach(j=>{if(j.status!=="done")return;const m=months.find(x=>x.k===String(j.doneDate||j.date).slice(0,7));if(m)m.v+=j.amount});
   const mx=Math.max(...months.map(m=>m.v),1),hasJan=months.some(m=>m.m===0);
   $("#chMonth").innerHTML=months.map((m,i)=>`<div class="vcol" title="${TH_M[m.m]} ${m.y}: ${fmt(m.v)} ฿"><span class="vval">${m.v?fmt(m.v):""}</span><div class="vbar" style="height:${m.v/mx*100}%"></div><span class="vlab">${TH_M[m.m]}${m.m===0||(i===0&&!hasJan)?"<br>"+m.y:""}</span></div>`).join("");
-  const bySvc={};live.forEach(j=>bySvc[j.serviceName]=(bySvc[j.serviceName]||0)+j.area);
+  const bySvc={};live.forEach(j=>{if(Array.isArray(j.plots)&&j.plots.length>1&&j.plots.every(x=>x.serviceName))j.plots.forEach(x=>bySvc[x.serviceName]=(bySvc[x.serviceName]||0)+num(x.area));else bySvc[j.serviceName]=(bySvc[j.serviceName]||0)+j.area});
   $("#chService").innerHTML=hbars(Object.entries(bySvc).map(([l,v])=>({l,v})).sort((a,b)=>b.v-a.v),"ไร่");
   $("#chStatus").innerHTML=hbars(Object.keys(STATUS).map(k=>({l:STATUS[k].t,v:inR.filter(j=>j.status===k).length,dot:ST_COLOR[k]})),"งาน");
   const byC=new Map();live.forEach(j=>{const k=custKeyOf(j);if(!byC.has(k))byC.set(k,{l:j.name,v:0,n:0});const c=byC.get(k);c.v+=j.amount;c.n++});
