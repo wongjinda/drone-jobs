@@ -510,7 +510,7 @@ details.rm-sec[open]>summary{margin-bottom:4px}
 
 <script>
 "use strict";
-const APP_VERSION="2.9 · 18/11/2569";
+const APP_VERSION="2.10 · 11/12/2569";
 const SB_URL="https://nvuzbwullioricaonpck.supabase.co";
 // คีย์สาธารณะ (anon) — ข้อมูลป้องกันด้วย Row Level Security: แต่ละบัญชีเห็นเฉพาะข้อมูลของตัวเอง
 const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52dXpid3VsbGlvcmljYW9ucGNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5NzI1NTIsImV4cCI6MjEwOTU0ODU1Mn0.a_2-yqi0ovmj1DjjY8_4ujONYiP0OfxZZdUs1Cs7kZE";
@@ -891,8 +891,9 @@ function customers(){
     const pk=plotKeyOf(x);let p=c.plots.get(pk);
     if(!p){p={pk,plotName:String(x.plotName||"").trim(),location:String(x.location||"").trim(),map:"",crop:"",area:0,count:0,last:"",lastCreated:"",extra:false};c.plots.set(pk,p)}
     p.lastCreated=maxStr(p.lastCreated,x.created);p.map=x.map||p.map;p.geo=x.geo||p.geo||"";p.crop=x.crop||p.crop;
-    if(fromJob){p.count++;if(String(x.date||"")>=String(p.last||"")){p.last=x.date;if(num(x.area))p.area=num(x.area)}}
-    else{p.extra=true;if(!p.area)p.area=num(x.area)}
+    const setArea=(a,at)=>{if(num(a)&&String(at||"")>=String(p.areaAt||"")){p.area=num(a);p.areaAt=String(at||"")}};
+    if(fromJob){p.count++;if(String(x.date||"")>=String(p.last||""))p.last=x.date;setArea(x.area,x.created)}
+    else{p.extra=true;setArea(x.area,x.areaAt||x.created)}
   };
   jobs.forEach(j=>{
     if(!String(j.name||"").trim())return;
@@ -1180,7 +1181,7 @@ function openForm(title,note,fields,saveLabel,onSave){
   $("#tab-cust").prepend(p);scrollIntoViewSoft(p,"start");
 }
 function addExtra(x){
-  const rec={id:newId("p"),created:new Date().toISOString(),name:x.name,phone:x.phone||"",plotName:x.plotName||"",location:x.location||"",map:x.map||"",area:num(x.area),crop:x.crop||""};
+  const rec={id:newId("p"),created:new Date().toISOString(),name:x.name,phone:x.phone||"",plotName:x.plotName||"",location:x.location||"",map:x.map||"",area:num(x.area),crop:x.crop||""};if(x.areaAt)rec.areaAt=x.areaAt;
   const ck=custKeyOf(rec);
   cfg.hiddenCust=cfg.hiddenCust.filter(h=>h.k!==ck);cfg.hiddenPlots=cfg.hiddenPlots.filter(h=>h.k!==ck+"#"+plotKeyOf(rec));
   cfg.extraPlots.push(rec);custOpen.add(ck);
@@ -1209,8 +1210,8 @@ $("#custList").addEventListener("click",async e=>{
         if(Array.isArray(j.plots)&&j.plots.length){j.plots=j.plots.map(x=>plotKeyOf(x)===p.pk?{...x,plotName:v.plotName,location:v.location,map:v.map}:x);const jp=joinPlots(j.plots);j.plotName=jp.plotName;j.location=jp.location}
         else{j.plotName=v.plotName;j.location=v.location;j.map=v.map}
         j.updated=new Date().toISOString()});
-      let found=false;cfg.extraPlots=cfg.extraPlots.map(x=>{if(isExtraOf(x,p.pk)){found=true;return {...x,plotName:v.plotName,location:v.location,map:v.map,area:num(v.area),crop:v.crop}}return x});
-      if(!found&&(num(v.area)!==num(p.area)||v.crop!==p.crop))addExtra({...v,name:c.name,phone:c.phone}); // keep area/crop for plots that only exist in jobs
+      let found=false;cfg.extraPlots=cfg.extraPlots.map(x=>{if(isExtraOf(x,p.pk)){found=true;const ch=num(v.area)!==num(x.area);return {...x,plotName:v.plotName,location:v.location,map:v.map,area:num(v.area),crop:v.crop,areaAt:ch?new Date().toISOString():x.areaAt}}return x});
+      if(!found&&(num(v.area)!==num(p.area)||v.crop!==p.crop))addExtra({...v,name:c.name,phone:c.phone,areaAt:num(v.area)!==num(p.area)?new Date().toISOString():undefined}); // keep area/crop for plots that only exist in jobs
       toast("แก้ไขแปลงแล้ว")});break}
     case "pdel":if(!(await confirmBar(holder,`ลบแปลง "${plotLabel(p)}" ของ ${c.name}? งานเดิมในแปลงนี้ยังอยู่ครบ`,{choices:[{v:true,label:"ลบแปลง",cls:"red"}]})))return;
       cfg.extraPlots=cfg.extraPlots.filter(x=>!isExtraOf(x,p.pk));
