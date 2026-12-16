@@ -118,6 +118,29 @@ button.catrow.on{background:var(--brand-soft)}
 .ac button .n mark{background:none;color:var(--brand2);font-weight:700}
 .ac button small{color:var(--muted);font-size:12px;white-space:nowrap}
 .ac .hd{font-size:12px;color:var(--muted);padding:6px 10px 2px}
+.split{background:var(--soft);border-radius:16px;padding:12px;margin:0 0 14px}
+.srow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) 84px 32px;gap:6px;align-items:center;margin-top:8px}
+.srow .inp{min-height:40px;padding:6px 8px;font-size:14px}
+.srow .x{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;height:40px}
+.splitsum{font-size:13.5px;margin-top:8px;color:var(--ink2)}
+.splitsum.ok b{color:var(--money)}.splitsum.warn b{color:#fbbf24}
+.dtbl td input{width:72px;min-height:34px;padding:4px 6px;text-align:right}
+.drv{border-top:1px solid var(--line);padding:10px 0}
+.drv:first-child{border-top:0}
+.drv .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.drv .top b.nm{font-family:var(--fh);font-size:16px;flex:1;min-width:120px}
+.drv .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--ink2);margin-top:4px}
+.drv .meta b{color:var(--ink);font-variant-numeric:tabular-nums}
+.drv .pay{font-family:var(--fh);font-weight:700;font-size:18px;color:var(--money);font-variant-numeric:tabular-nums}
+.drv details{margin-top:6px}.drv summary{cursor:pointer;font-size:13.5px;color:var(--brand2)}
+.jobl{font-size:13.5px;margin:6px 0 0;padding:0;list-style:none}
+.jobl li{display:flex;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.jobl li span:first-child{color:var(--muted);white-space:nowrap}.jobl li span:nth-child(2){flex:1;min-width:0}
+.jobl li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rate{display:inline-flex;align-items:center;gap:6px;font-size:13.5px}
+.rate input{width:80px;min-height:34px;padding:4px 8px;text-align:right}
+.carrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.2fr) 36px;gap:6px;align-items:center;margin-bottom:6px}
+.carrow .inp{min-height:40px}
 .olbl{font-size:12.5px;color:var(--muted);margin:0 0 4px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -513,6 +536,12 @@ nav.bottom button.on .i{stroke-width:2.3}
       </ul></div>
     </div>
     <div class="card">
+      <h2>รถเกี่ยวและคนขับ</h2>
+      <p class="small muted" style="margin:0 0 10px">ตั้งชื่อรถแต่ละคันและคนขับประจำ ตอนบันทึกรายรับรถเกี่ยว จะแบ่งได้ว่าแต่ละคันเกี่ยวกี่ไร่ แล้วดูสรุปค่าจ้างคนขับตอนจบฤดูกาล</p>
+      <div id="carList"></div>
+      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn ghost sm" data-act="car-add">＋ เพิ่มรถ</button><button type="button" class="btn sm" data-act="drv-open">👷 ดูไร่และค่าจ้างคนขับ</button></div>
+    </div>
+    <div class="card">
       <h2>เกี่ยวกับแอป</h2>
       <div class="verbox"><div><div class="vname">สมุดบัญชีชาวนา</div><div class="small muted" id="verLine"></div></div>
         <button type="button" class="btn ghost sm" data-act="changelog">ประวัติการพัฒนา</button></div>
@@ -563,6 +592,17 @@ nav.bottom button.on .i{stroke-width:2.3}
         </div>
         <label class="chk"><input type="checkbox" id="rExempt"><span>ไม่ต้องนำไปคิดภาษี <span class="muted small">(เช่น เงินช่วยเหลือที่ได้รับยกเว้น เงินยืม เงินคืน)</span></span></label>
       </div>
+      <div class="split" id="harvestSplit" hidden>
+        <div class="hrow"><span class="flbl" style="margin:0">🚜 แบ่งตามรถที่เกี่ยว <span class="muted small">(ใช้คิดค่าจ้างคนขับ)</span></span></div>
+        <div id="splitRows"></div>
+        <div class="splitsum" id="splitSum"></div>
+        <div class="catact"><button type="button" class="lnk" data-act="split-add">＋ เพิ่มรถอีกคัน</button><button type="button" class="lnk" data-act="car-quick">＋ ตั้งรถคันใหม่</button></div>
+        <div class="catnew" id="carNew" hidden>
+          <div class="g2"><label class="f" style="margin:0"><span>ชื่อรถ</span><input type="text" id="carNewName" maxlength="40" placeholder="เช่น คันที่ 2 (คูโบต้า)"></label>
+          <label class="f" style="margin:0"><span>คนขับประจำ</span><input type="text" id="carNewDriver" maxlength="40" placeholder="ชื่อคนขับ"></label></div>
+          <div class="row"><button type="button" class="btn sm" data-act="car-quick-save">เพิ่มรถ</button><button type="button" class="btn ghost sm" data-act="car-quick-cancel">ยกเลิก</button></div>
+        </div>
+      </div>
       <label class="f" id="farmOnly"><span>รอบการปลูก</span><select id="rRound"></select></label>
       <div class="f">
         <span class="flbl" id="rcLbl">📎 รูปใบเสร็จ / ใบกำกับภาษี</span>
@@ -609,6 +649,16 @@ nav.bottom button.on .i{stroke-width:2.3}
 </div>
 
 <!-- ===== confirm / lightbox / cropper / toast ===== -->
+<div class="overlay" id="drvOv">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="drvTitle">
+    <h2><span id="drvTitle">ไร่ที่คนขับเกี่ยว · ค่าจ้าง</span><button type="button" class="x" data-act="drv-close" aria-label="ปิด">×</button></h2>
+    <div class="g2">
+      <label class="f"><span>ช่วงเวลา (ฤดูกาล)</span><select id="drvPeriod" class="inp"></select></label>
+      <div class="f" id="drvRange" hidden><span class="flbl">ตั้งแต่ – ถึง (วว/ดด/ปปปป)</span><div style="display:flex;gap:6px"><input id="drvFrom" class="inp" placeholder="01/11/2569"><input id="drvTo" class="inp" placeholder="31/12/2569"></div></div>
+    </div>
+    <div id="drvBody"></div>
+  </div>
+</div>
 <div class="overlay" id="logOv">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="logTitle">
     <h2><span id="logTitle">ประวัติการพัฒนา</span><button type="button" class="x" data-act="changelog-close" aria-label="ปิด">×</button></h2>
@@ -1151,8 +1201,121 @@ function moveParty(d) {
   $$("#partyAc [data-ac]").forEach((b, i) => { b.classList.toggle("on", i === AC.at); if (i === AC.at) b.scrollIntoView({ block:"nearest" }); });
 }
 
+/* ---------- harvest: which machine cut how many rai, for paying drivers ---------- */
+// settings.harvestCars = [{id, name, driver}]; settings.driverRates = {driverName: baht per rai}
+// harvest income record: split = [{car, driver, rai}]
+const fmtRai = v => fmt(v, Math.abs(v % 1) > 0.001 ? 2 : 0);
+const cars = () => Array.isArray(S.settings.harvestCars) ? S.settings.harvestCars : [];
+const carName = id => (cars().find(c => c.id === id) || {}).name || "รถ (ลบแล้ว)";
+const isHarvestJob = r => r.biz === "harvest" && r.kind === "in";
+function saveCars(list) { S.settings.harvestCars = list; saveSettings(); }
+function renderCars() {
+  const list = cars();
+  $("#carList").innerHTML = list.length ? list.map((c, i) => `<div class="carrow">
+      <input class="inp" data-car-name="${i}" value="${esc(c.name)}" placeholder="ชื่อรถ" aria-label="ชื่อรถ">
+      <input class="inp" data-car-driver="${i}" value="${esc(c.driver || "")}" placeholder="คนขับประจำ" aria-label="คนขับประจำ">
+      <button type="button" class="x" data-car-del="${i}" aria-label="ลบรถ" style="background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer">×</button></div>`).join("")
+    : `<div class="small muted">ยังไม่มีรถ — กด “＋ เพิ่มรถ”</div>`;
+}
+function addCar(name, driver) {
+  const c = { id:newId("car_"), name:name || `คันที่ ${cars().length + 1}`, driver:driver || "" };
+  saveCars(cars().concat(c)); renderCars(); return c;
+}
+
+// --- form rows
+function splitDefaults() { const c = cars()[0]; return c ? { car:c.id, driver:c.driver || "", rai:"" } : null; }
+function drawSplit() {
+  const show = F.biz === "harvest" && F.kind === "in";
+  $("#harvestSplit").hidden = !show;
+  if (!show) return;
+  const list = cars();
+  $("#splitRows").innerHTML = !list.length ? `<div class="small muted" style="margin-top:6px">ยังไม่ได้ตั้งรถ — กด “＋ ตั้งรถคันใหม่” ด้านล่าง</div>`
+    : F.split.map((x, i) => `<div class="srow">
+      <select class="inp" data-sp-car="${i}" aria-label="รถ">${list.map(c => `<option value="${c.id}" ${c.id === x.car ? "selected" : ""}>${esc(c.name)}</option>`).join("")}${list.some(c => c.id === x.car) ? "" : `<option value="${esc(x.car)}" selected>${esc(carName(x.car))}</option>`}</select>
+      <input class="inp" data-sp-driver="${i}" value="${esc(x.driver)}" placeholder="คนขับ" aria-label="คนขับ">
+      <input class="inp" data-sp-rai="${i}" type="number" step="any" min="0" inputmode="decimal" value="${x.rai}" placeholder="ไร่" aria-label="ไร่">
+      <button type="button" class="x" data-sp-del="${i}" aria-label="ลบแถว">×</button></div>`).join("");
+  drawSplitSum();
+}
+function drawSplitSum() {
+  const el = $("#splitSum"), sum = F.split.reduce((t, x) => t + num(x.rai), 0), qty = $("#rUnit").value === "ไร่" ? num($("#rQty").value) : 0;
+  if (!F.split.length || !sum) { el.className = "splitsum"; el.innerHTML = cars().length ? "ใส่จำนวนไร่ของแต่ละคัน" : ""; return; }
+  const ok = !qty || Math.abs(sum - qty) < 0.001;
+  el.className = "splitsum " + (ok ? "ok" : "warn");
+  el.innerHTML = qty ? `รวมทุกคัน <b>${fmtRai(sum)}</b> จาก ${fmtRai(qty)} ไร่ ${ok ? "✓" : `— ${sum > qty ? "เกิน" : "ขาด"} ${fmtRai(Math.abs(sum - qty))} ไร่`}`
+    : `รวมทุกคัน <b>${fmtRai(sum)}</b> ไร่ — ตอนบันทึกจะใส่ปริมาณ ${fmtRai(sum)} ไร่ให้`;
+}
+function readSplit() { return F.split.map(x => ({ car:x.car, driver:String(x.driver || "").trim(), rai:r2(num(x.rai)) })).filter(x => x.rai > 0); }
+
+// --- season report
+const DRV = { period:"year" };
+function drvPeriods() {
+  const opts = [["year", `ทั้งปี ${be(S.year)}`]];
+  rounds().filter(r => r.start).sort((a, b) => b.start.localeCompare(a.start)).forEach(r => opts.push(["rd:" + r.id, `${r.name} (${thDate(r.start)} – ${thDate(r.end || r.start)})`]));
+  opts.push(["all", "ทั้งหมดทุกปี"], ["custom", "เลือกช่วงวันที่เอง"]);
+  return opts;
+}
+function drvRange() {
+  const p = DRV.period;
+  if (p === "year") return [`${S.year}-01-01`, `${S.year}-12-31`];
+  if (p === "all") return ["0000", "9999"];
+  if (p.startsWith("rd:")) { const r = rounds().find(x => x.id === p.slice(3)); return r ? [r.start, r.end || "9999"] : ["0000", "9999"]; }
+  return [parseDMY($("#drvFrom").value) || "0000", parseDMY($("#drvTo").value) || "9999"];
+}
+function openDrivers() {
+  const sel = $("#drvPeriod"), opts = drvPeriods();
+  if (!opts.some(([v]) => v === DRV.period)) DRV.period = "year";
+  sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+  sel.value = DRV.period;
+  renderDrivers(); showOverlay("drvOv");
+}
+function renderDrivers() {
+  $("#drvRange").hidden = DRV.period !== "custom";
+  const [from, to] = drvRange();
+  const jobs = allRecords().filter(r => isHarvestJob(r) && r.date >= from && r.date <= to).sort((a, b) => a.date.localeCompare(b.date));
+  const rates = S.settings.driverRates || {};
+  const byDrv = new Map(), byCar = new Map(), unsplit = [];
+  jobs.forEach(r => {
+    const sp = Array.isArray(r.split) ? r.split : [];
+    if (!sp.length) { if (r.unit === "ไร่" && num(r.qty) > 0) unsplit.push(r); return; }
+    sp.forEach(x => {
+      const name = x.driver || "(ไม่ระบุคนขับ)", d = byDrv.get(name) || { name, rai:0, jobs:[] };
+      d.rai += num(x.rai); d.jobs.push({ r, x }); byDrv.set(name, d);
+      byCar.set(x.car, (byCar.get(x.car) || 0) + num(x.rai));
+    });
+  });
+  const drivers = [...byDrv.values()].sort((a, b) => b.rai - a.rai);
+  const totalRai = drivers.reduce((t, d) => t + d.rai, 0), totalPay = drivers.reduce((t, d) => t + d.rai * num(rates[d.name]), 0);
+  const unsplitRai = unsplit.reduce((t, r) => t + num(r.qty), 0);
+  $("#drvBody").innerHTML = (!jobs.length ? `<div class="empty">ไม่มีรายรับรถเกี่ยวในช่วงนี้</div>` : `
+    <div class="kpis" style="margin:4px 0 12px">${kpiHtml("ไร่ที่แบ่งรถแล้ว", fmtRai(totalRai), `${drivers.length} คนขับ`)}${kpiHtml("ค่าจ้างคนขับรวม", baht(totalPay), "บาท")}</div>
+    ${unsplit.length ? `<div class="status work" style="margin-bottom:10px">ยังไม่ได้แบ่งรถ ${unsplit.length} งาน รวม ${fmtRai(unsplitRai)} ไร่ — แตะงานด้านล่างเพื่อใส่ว่าคันไหนเกี่ยว
+      <ul class="jobl">${unsplit.map(r => `<li data-rec="${r.id}" style="cursor:pointer"><span>${thDate(r.date)}</span><span>${esc(r.party || "-")}</span><b>${fmtRai(num(r.qty))} ไร่ ›</b></li>`).join("")}</ul></div>` : ""}
+    <div class="card" style="padding:12px 14px;margin-bottom:12px;box-shadow:none;background:var(--soft)">
+      ${drivers.map(d => { const rate = num(rates[d.name]); return `<div class="drv">
+        <div class="top"><b class="nm">👷 ${esc(d.name)}</b><span class="pay">${rate ? baht(d.rai * rate) + " ฿" : ""}</span></div>
+        <div class="meta"><span>เกี่ยว <b>${fmtRai(d.rai)}</b> ไร่</span><span><b>${new Set(d.jobs.map(j => j.r.id)).size}</b> งาน</span>
+          <label class="rate">ค่าจ้าง <input class="inp" type="number" step="any" min="0" inputmode="decimal" data-rate="${esc(d.name)}" value="${rate || ""}" placeholder="0"> บาท/ไร่</label></div>
+        <details><summary>ดูงานที่เกี่ยว</summary><ul class="jobl">${d.jobs.map(({ r, x }) => `<li data-rec="${r.id}" style="cursor:pointer"><span>${thDate(r.date)}</span><span>${esc(r.party || "-")} · ${esc(carName(x.car))}</span><b>${fmtRai(num(x.rai))} ไร่</b></li>`).join("")}</ul></details>
+        ${rate ? `<button type="button" class="btn ghost sm" style="margin-top:8px" data-pay="${esc(d.name)}">💸 บันทึกจ่ายค่าจ้าง ${baht(d.rai * rate)} บาท</button>` : ""}
+      </div>`; }).join("") || `<div class="small muted">ยังไม่มีงานที่แบ่งรถ</div>`}
+    </div>
+    ${byCar.size ? `<h3 style="font-size:15px;margin:4px 0 6px">แยกตามรถ</h3>${[...byCar.entries()].sort((a, b) => b[1] - a[1]).map(([id, rai]) => `<div class="row"><span>${esc(carName(id))}</span><b>${fmtRai(rai)} ไร่</b></div>`).join("")}` : ""}`);
+}
+function payDriver(name) {
+  const [from, to] = drvRange(), rate = num((S.settings.driverRates || {})[name]);
+  let rai = 0; allRecords().filter(r => isHarvestJob(r) && r.date >= from && r.date <= to).forEach(r => (r.split || []).forEach(x => { if ((x.driver || "(ไม่ระบุคนขับ)") === name) rai += num(x.rai); }));
+  hideOverlay("drvOv");
+  openRecord(null, "harvest");
+  F.kind = "out"; drawRecordParts("ค่าจ้างคนขับ/ลูกมือ", "ไร่");
+  $("#rQty").value = r2(rai); $("#rPrice").value = rate; $("#rAmt").value = r2(rai * rate); $("#rParty").value = name;
+  const span = DRV.period === "all" ? "" : ` ${thDate(from)} – ${thDate(to > "9000" ? today() : to)}`;
+  $("#rNote").value = `ค่าจ้างคนขับรถเกี่ยว ${fmtRai(rai)} ไร่ × ${rate} บาท${span}`;
+}
+
 /* ---------- version & changelog (newest first; bump APP_VERSION with every release) ---------- */
 const CHANGELOG = [
+  { v:"2.8.0", d:"2026-12-16", t:"แบ่งงานรถเกี่ยวตามรถและคนขับ", items:["รายรับรถเกี่ยว ใส่ได้ว่ารถแต่ละคันเกี่ยวกี่ไร่ และใครขับ","สรุปไร่ของคนขับแต่ละคนตามฤดูกาล ใส่ค่าจ้างต่อไร่ แล้วบันทึกเป็นรายจ่ายค่าจ้างได้ในปุ่มเดียว","ตั้งรถและคนขับประจำได้ในแท็บข้อมูล"] },
   { v:"2.7.0", d:"2026-12-05", t:"เลือกชื่อร้านค้า/ลูกค้าที่เคยบันทึก", items:["แตะช่องร้านค้า/ลูกค้า แล้วขึ้นรายชื่อที่เคยใช้ เรียงตามที่ใช้กับกิจการนี้ก่อน","พิมพ์ตัวแรกก็ขึ้นชื่อที่ตรงให้เลือก"] },
   { v:"2.6.0", d:"2026-11-26", t:"เพิ่มหมวดเองได้ในรายจ่ายอื่นๆ", items:["ตอนบันทึกรายจ่ายอื่นๆ กด “＋ เพิ่มหมวดใหม่” ใต้ช่องหมวด","หมวดที่เพิ่มเองใช้ได้ทุกเครื่อง และลบออกจากรายการได้ (รายการเดิมไม่หาย)"] },
   { v:"2.5.1", d:"2026-11-24", t:"เพิ่มความปลอดภัย", items:["เก็บไลบรารี Supabase ไว้กับแอปเอง พร้อมตรวจลายนิ้วมือไฟล์ ไม่โหลดจาก CDN ภายนอก","จำกัดให้หน้าแอปติดต่อได้เฉพาะ Supabase ของเรา (Content Security Policy) กันโค้ดแปลกปลอมส่งข้อมูลออกไปที่อื่น","ไม่ส่งที่อยู่หน้าเว็บ (referrer) ไปให้เว็บอื่น"] },
@@ -1307,7 +1470,7 @@ function renderHome() {
   $("#homeBiz").innerHTML = BIZ_KEYS.map(k => {
     const b = st[k];
     const extra = b.rai ? `<div class="row small muted"><span>ทำไป ${fmt(b.rai, b.rai % 1 ? 1 : 0)} ไร่</span><span>เฉลี่ยรับ ${baht(b.inc / b.rai)} ฿/ไร่</span></div>` : "";
-    return bizCardHtml(k, b, extra);
+    return bizCardHtml(k, b, extra + (k === "harvest" ? `<button type="button" class="lnk" data-act="drv-open" style="margin-top:6px">👷 ไร่และค่าจ้างคนขับ ›</button>` : ""));
   }).join("");
   const ot = otherRecs(S.year).reduce((t, r) => t + num(r.amount), 0);
   $("#homeOther").innerHTML = `<span class="ic other">${svg("wallet")}</span><span>รายจ่ายอื่นๆ (ไม่นับในกำไร)</span><b>${baht(ot)} บาท ›</b>`;
@@ -1434,7 +1597,10 @@ function openRecord(rec, biz) {
   Object.assign(F, { id:rec ? rec.id : null, biz:rec ? rec.biz : (biz || (F.biz && F.biz !== "other" ? F.biz : "farm")), kind:rec ? rec.kind : "in",
     keepIn:!!(rec && rec.biz === "drone" && rec.kind === "in"),   // an existing drone income record stays editable
     round:rec && rec.round || "", removed:[], fresh:[], saving:false,
-    rc:rec && Array.isArray(rec.receipts) ? rec.receipts.map(x => Object.assign({}, x)) : [] });
+    rc:rec && Array.isArray(rec.receipts) ? rec.receipts.map(x => Object.assign({}, x)) : [],
+    split:rec && Array.isArray(rec.split) ? rec.split.map(x => Object.assign({}, x)) : [] });
+  if (!F.split.length && !rec) { const d = splitDefaults(); if (d) F.split = [d]; }
+  $("#carNew").hidden = true;
   $("#recTitle").textContent = rec ? "แก้ไขรายการ" : "บันทึกรายการใหม่";
   $("#recDel").hidden = !rec;
   $("#rDate").value = thDate(rec ? rec.date : today());
@@ -1484,6 +1650,8 @@ function drawRecordParts(cat, unit) {
   $("#rcLbl").textContent = F.kind === "in" ? "📎 รูปหลักฐาน (เช่น ใบรับซื้อจากโรงสี, 50 ทวิ)" : "📎 รูปใบเสร็จ / ใบกำกับภาษี";
   fillRoundSelect();
   renderReceipts();
+  if (F.biz === "harvest" && F.kind === "in" && !F.split.length) { const d = splitDefaults(); if (d) F.split = [d]; }
+  drawSplit();
 }
 // categories the user added for "other" spending live in settings.customCats.other (synced to every device)
 const customCats = () => (S.settings.customCats && Array.isArray(S.settings.customCats.other)) ? S.settings.customCats.other : [];
@@ -1566,6 +1734,16 @@ async function submitRecord() {
     if (r.status === "paid" && old && old.kind === "in") {
       if (old.status === "paid" && old.paidDate) r.paidDate = old.paidDate;
       if (old.status === "due") r.paidDate = today();
+    }
+  }
+  if (F.biz === "harvest" && F.kind === "in") {
+    const sp = readSplit();
+    if (sp.length) {
+      r.split = sp;
+      const sum = r2(sp.reduce((t, x) => t + x.rai, 0));
+      if (r.qty == null && (r.unit === "ไร่" || !r.unit)) { r.qty = sum; r.unit = "ไร่"; }
+      else if (r.unit === "ไร่" && Math.abs(num(r.qty) - sum) > 0.001 &&
+        !(await confirmBox("ไร่ไม่ตรงกัน", `รถทุกคันรวม ${fmtRai(sum)} ไร่ แต่ปริมาณงานคือ ${fmtRai(num(r.qty))} ไร่ — บันทึกต่อไหม?`, "บันทึกต่อ"))) return;
     }
   }
   if (F.biz === "farm") {
@@ -2054,6 +2232,7 @@ async function deleteRound() {
 function renderSettings() {
   $("#storeInfo").textContent = S.user ? `☁️ ข้อมูลเก็บในฐานข้อมูล Supabase (โปรเจกต์ drone-jobs) ของคุณ เปิดจากเครื่องไหนก็เห็นข้อมูลเดียวกัน · บัญชี ${S.user.email || ""} · ทั้งหมด ${S.records.size} รายการ` : "";
   renderDroneJobs();
+  renderCars();
 }
 
 /* ---------- import finished jobs from the drone-jobs app (Supabase) ---------- */
@@ -2244,6 +2423,13 @@ function goView(v) {
 const ACTIONS = {
   "record-new": () => openRecord(null, S.view === "other" ? "other" : null),
   "other-new": () => openRecord(null, "other"),
+  "split-add": () => { const used = new Set(F.split.map(x => x.car)), c = cars().find(x => !used.has(x.id)) || cars()[0]; if (!c) { $("#carNew").hidden = false; return; } F.split.push({ car:c.id, driver:c.driver || "", rai:"" }); drawSplit(); },
+  "car-quick": () => { $("#carNew").hidden = false; $("#carNewName").value = ""; $("#carNewDriver").value = ""; $("#carNewName").focus(); },
+  "car-quick-cancel": () => { $("#carNew").hidden = true; },
+  "car-quick-save": () => { const c = addCar($("#carNewName").value.trim(), $("#carNewDriver").value.trim()); F.split.push({ car:c.id, driver:c.driver, rai:"" }); $("#carNew").hidden = true; drawSplit(); toast(`เพิ่ม “${c.name}” แล้ว`); },
+  "car-add": () => addCar("", ""),
+  "drv-open": openDrivers,
+  "drv-close": () => hideOverlay("drvOv"),
   "cat-add": () => { $("#catNew").hidden = false; $("#catName").value = ""; $("#catName").focus(); },
   "cat-cancel": () => { $("#catNew").hidden = true; },
   "cat-save": addCategory,
@@ -2276,10 +2462,18 @@ const ACTIONS = {
   "lg-forgot": () => showLogin("forgot"),
   "lg-back": () => showLogin("in"),
 };
-document.addEventListener("click", e => {
+document.addEventListener("click", async e => {
   const t = e.target;
   const act = t.closest("[data-act]"); if (act && ACTIONS[act.dataset.act]) { if (act.tagName === "A") e.preventDefault(); ACTIONS[act.dataset.act](act); return; }
   const go = t.closest("[data-go]"); if (go) { goView(go.dataset.go); return; }
+  const spd = t.closest("[data-sp-del]"); if (spd) { F.split.splice(+spd.dataset.spDel, 1); drawSplit(); return; }
+  const cd = t.closest("[data-car-del]"); if (cd) {
+    const c = cars()[+cd.dataset.carDel], used = allRecords().filter(r => (r.split || []).some(x => x.car === c.id)).length;
+    if (!(await confirmBox("ลบรถคันนี้?", `ลบ “${c.name}”${used ? ` — งานเดิม ${used} งานยังเก็บไร่ไว้ แต่จะแสดงว่า “รถ (ลบแล้ว)”` : ""}`, "ลบรถ"))) return;
+    saveCars(cars().filter(x => x.id !== c.id)); renderCars(); return;
+  }
+  const pay = t.closest("[data-pay]"); if (pay) { payDriver(pay.dataset.pay); return; }
+  const dj = t.closest("#drvOv [data-rec]"); if (dj) { hideOverlay("drvOv"); openRecord(S.records.get(dj.dataset.rec)); return; }
   const og = t.closest("#oGroup [data-g]"); if (og) { OTHER.group = og.dataset.g; saveOtherView(); renderOther(); return; }
   const od = t.closest("#oDisp [data-d]"); if (od && !od.disabled) { OTHER.disp = od.dataset.d; saveOtherView(); renderOther(); return; }
   const ou = t.closest("[data-ounpick]"); if (ou) { OTHER.picks.splice(+ou.dataset.ounpick, 1); renderOther(); return; }
@@ -2326,6 +2520,32 @@ $("#tMarried").addEventListener("change", e => { taxInputs().married = e.target.
 
 $("#recForm").addEventListener("submit", e => { e.preventDefault(); submitRecord(); });
 $("#rCat").addEventListener("change", () => fillUnits(null));
+$("#splitRows").addEventListener("input", e => {
+  const t = e.target, i = +(t.dataset.spRai ?? t.dataset.spDriver ?? t.dataset.spCar);
+  if (t.dataset.spRai != null) { F.split[i].rai = t.value; drawSplitSum(); }
+  else if (t.dataset.spDriver != null) F.split[i].driver = t.value;
+});
+$("#splitRows").addEventListener("change", e => {
+  const t = e.target; if (t.dataset.spCar == null) return;
+  const i = +t.dataset.spCar, c = cars().find(x => x.id === t.value), prev = cars().find(x => x.id === F.split[i].car);
+  F.split[i].car = t.value;
+  if (c && (!F.split[i].driver || (prev && F.split[i].driver === prev.driver))) { F.split[i].driver = c.driver || ""; drawSplit(); }
+});
+$("#rQty").addEventListener("input", () => { if (!$("#harvestSplit").hidden) drawSplitSum(); });
+$("#carList").addEventListener("change", e => {
+  const t = e.target, list = cars().map(c => Object.assign({}, c));
+  if (t.dataset.carName != null) list[+t.dataset.carName].name = t.value.trim() || list[+t.dataset.carName].name;
+  else if (t.dataset.carDriver != null) list[+t.dataset.carDriver].driver = t.value.trim();
+  else return;
+  saveCars(list);
+});
+$("#drvPeriod").addEventListener("change", e => { DRV.period = e.target.value; renderDrivers(); });
+$("#drvFrom").addEventListener("change", renderDrivers); $("#drvTo").addEventListener("change", renderDrivers);
+$("#drvBody").addEventListener("change", e => {
+  const t = e.target; if (t.dataset.rate == null) return;
+  S.settings.driverRates = Object.assign({}, S.settings.driverRates, { [t.dataset.rate]:num(t.value) });
+  saveSettings(); renderDrivers();
+});
 $("#rParty").addEventListener("focus", showPartyAc);
 $("#rParty").addEventListener("input", showPartyAc);
 $("#rParty").addEventListener("blur", () => setTimeout(hidePartyAc, 150));
